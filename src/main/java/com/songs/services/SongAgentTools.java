@@ -66,7 +66,7 @@ public class SongAgentTools {
         List<Document> similarDocs = vectorStore.similaritySearch(
             SearchRequest.builder()
                 .query(searchQuery)
-                .topK(15)
+                .topK(50)
                 .build()
         );
         // 2. Extract only the song numbers in exact ranked order
