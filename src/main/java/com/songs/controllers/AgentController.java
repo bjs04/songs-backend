@@ -50,7 +50,7 @@ public class AgentController {
                     
                     CRITICAL JSON FORMATTING RULES:
                     1. Output strictly valid JSON.
-                    2. DO NOT escape single quotes (write ' directly, NEVER use \\').
+                    2. Single quote characters are ordinary JSON text; leave them unescaped.
                     3. Ensure all strings are properly enclosed in double quotes.
                     4. MEMORY RULE: You have access to recent chat history. If the user asks about a recent action (e.g., "what did I just update?" or "did that work?"), use your memory to answer them directly using the "MESSAGE" type.
 
