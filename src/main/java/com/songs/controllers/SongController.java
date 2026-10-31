@@ -49,7 +49,8 @@ public class SongController {
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<Map<String, Object>> updateSong(@PathVariable String id,@Valid @RequestBody Song updatedSong) {
+    public ResponseEntity<Map<String, Object>> updateSong(@PathVariable String id,
+                                                          @Valid @RequestBody Song updatedSong) {
         
         Optional<Song> savedSong = songService.updateSong(id, updatedSong);
         
@@ -71,6 +72,13 @@ public class SongController {
         responseBody.put("song", savedSong);
 
         return new ResponseEntity<>(responseBody, HttpStatus.CREATED);
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> deleteSong(@PathVariable String id) {
+        return songService.deleteSong(id)
+                .map(song -> ResponseEntity.noContent().<Void>build())
+                .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
     @PostMapping("/bulk-parse")

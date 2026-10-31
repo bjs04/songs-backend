@@ -24,10 +24,13 @@ public class SongService {
     private static final Logger logger = LoggerFactory.getLogger(SongService.class);
     private final SongRepository songRepository;
     private final VectorStore vectorStore;
+    private final ActivityLogService activityLogService;
 
-    public SongService(SongRepository songRepository, VectorStore vectorStore) {
+    public SongService(SongRepository songRepository, VectorStore vectorStore,
+                       ActivityLogService activityLogService) {
         this.songRepository = songRepository;
         this.vectorStore = vectorStore;
+        this.activityLogService = activityLogService;
     }
 
     public List<Song> getAllSongs() {
@@ -81,6 +84,11 @@ public class SongService {
                 logger.info("Skipped vector embedding (no semantic changes) for song: {}", newId);
             }
 
+            activityLogService.logActivity(
+                    "SONG_UPDATED",
+                    savedSong.getSongNumber(),
+                        "Updated song " + savedSong.getSongNumber()
+            );
             return savedSong;
         });
     }
@@ -114,9 +122,13 @@ public class SongService {
 
     @Transactional
     public Song addSong(Song song) {
-
         Song saved = saveToDatabaseOnly(song);
         embedSong(saved); // Automatically update vector store on single save!
+        activityLogService.logActivity(
+                "SONG_CREATED",
+                saved.getSongNumber(),
+                "Created song " + saved.getSongNumber()
+        );
         return saved;
     }
 
@@ -130,8 +142,29 @@ public class SongService {
         }
 
         embedSongs(savedSongs);
+        if (!savedSongs.isEmpty()) {
+            activityLogService.logActivity(
+                    "SONGS_BULK_IMPORTED",
+                    null,
+                        "Imported " + savedSongs.size() + " songs"
+            );
+        }
         return savedSongs;
-    }   
+    }
+
+    @Transactional
+    public Optional<Song> deleteSong(String songNumber) {
+        return songRepository.findById(songNumber).map(song -> {
+            deleteVector(songNumber);
+            songRepository.delete(song);
+            activityLogService.logActivity(
+                    "SONG_DELETED",
+                    songNumber,
+                        "Deleted song " + songNumber
+            );
+            return song;
+        });
+    }
 
     public void embedSong(Song song) {
         vectorStore.add(List.of(createDocument(song)));
@@ -139,7 +172,7 @@ public class SongService {
 
     public void embedSongs(List<Song> songs) {
         List<Document> documents = songs.stream()
-                .map(this::createDocument)
+            .map(song -> createDocument(song))
                 .toList();
 
         for (int start = 0; start < documents.size(); start += PINECONE_BATCH_SIZE) {
